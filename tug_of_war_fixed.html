@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10172d">
+  <meta name="description" content="A fast, fun tug-of-war arcade game. Tap to pull the rope and beat the computer.">
+  <title>Tug of War — Player vs Computer</title>
+  <style>
+    :root {
+      --bg: #10172d;
+      --panel: #1b2544;
+      --cyan: #55e6ff;
+      --pink: #ff668c;
+      --gold: #ffd36a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: radial-gradient(ellipse at 50% 0%, #293b68 0%, #111a34 48%, #090f20 100%);
+      color: #f5f7ff;
+      font-family: Inter, system-ui, "Segoe UI", Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(8px, 2vw, 20px);
+    }
+
+    .game {
+      width: min(100%, 960px);
+      background: linear-gradient(180deg, #202d50ee, #121b35f5);
+      border: 1px solid #7186b455;
+      border-radius: 24px;
+      box-shadow: 0 24px 80px #0008;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 20px 18px 8px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 5vw, 42px);
+      letter-spacing: 1px;
+      text-shadow: 0 3px 0 #10172d, 0 0 22px #55e6ff55;
+    }
+
+    .sub {
+      margin: 6px 0 0;
+      color: #b9c8ec;
+      font-size: 13px;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 16px 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #0b142b99;
+      border: 1px solid #7186b455;
+      border-radius: 13px;
+      padding: 9px 13px;
+      font-weight: 750;
+      font-size: 13px;
+      color: #e8efff;
+    }
+
+    .pill span {
+      color: var(--gold);
+    }
+
+    .arena-wrap {
+      padding: 10px 12px 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      background: #172341;
+      border: 1px solid #91a9e044;
+      touch-action: manipulation;
+    }
+
+    .status {
+      text-align: center;
+      min-height: 56px;
+      padding: 12px 10px 5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #fff;
+    }
+
+    .status small {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #b8c6e6;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      padding: 10px 16px 16px;
+      align-items: stretch;
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      font-weight: 800;
+    }
+
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid white;
+      outline-offset: 3px;
+    }
+
+    #pull {
+      flex: 1;
+      min-height: 62px;
+      color: #071827;
+      background: linear-gradient(180deg, #8af1ff, #32c9ed);
+      box-shadow: 0 5px 0 #1489ad, 0 12px 24px #35c9ee33;
+      font-size: 19px;
+      letter-spacing: 0.5px;
+    }
+
+    #pull:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1489ad;
+    }
+
+    #pull:disabled {
+      filter: grayscale(0.6);
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .secondary {
+      padding: 0 16px;
+      background: linear-gradient(180deg, #394b73, #263657);
+      color: #fff;
+      border: 1px solid #9bb2df44;
+    }
+
+    .start {
+      display: block;
+      margin: 0 auto 10px;
+      padding: 11px 22px;
+      background: linear-gradient(180deg, #ffe99b, #ffc34d);
+      color: #342006;
+      box-shadow: 0 4px 0 #bd8428;
+    }
+
+    .settings {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 0 12px 8px;
+      color: #c5d3ef;
+      font-size: 12px;
+    }
+
+    select {
+      background: #0b142b;
+      color: #fff;
+      border: 1px solid #7186b477;
+      border-radius: 9px;
+      padding: 7px 10px;
+    }
+
+    .foot {
+      padding: 0 16px 16px;
+      text-align: center;
+      color: #94a6cf;
+      font-size: 12px;
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 7px;
+        align-items: flex-start;
+      }
+
+      .game {
+        border-radius: 17px;
+      }
+
+      header {
+        padding-top: 15px;
+      }
+
+      .hud {
+        gap: 6px;
+        padding: 9px 8px 3px;
+      }
+
+      .pill {
+        padding: 7px 9px;
+        font-size: 11px;
+      }
+
+      .arena-wrap {
+        padding: 8px 8px 0;
+      }
+
+      .controls {
+        padding: 9px 9px 13px;
+        gap: 7px;
+      }
+
+      #pull {
+        min-height: 58px;
+        font-size: 17px;
+      }
+
+      .secondary {
+        padding: 0 11px;
+        font-size: 13px;
+      }
+
+      .status {
+        font-size: 14px;
+        min-height: 53px;
+      }
+    }
+
+    @media (orientation: portrait) and (max-width: 560px) {
+      canvas {
+        aspect-ratio: 4 / 3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <h1>⚡ TUG OF WAR ⚡</h1>
+      <p class="sub">PLAYER vs COMPUTER · RAPID TAP CHALLENGE</p>
+    </header>
+
+    <section class="hud" aria-label="Game statistics">
+      <div class="pill">ROUND <span id="round">1</span></div>
+      <div class="pill">YOU <span id="wins">0</span> — <span id="losses">0</span> COMPUTER</div>
+      <div class="pill">STREAK <span id="streak">0</span></div>
+      <div class="pill">LEVEL <span id="level">EASY</span></div>
+    </section>
+
+    <div class="arena-wrap">
+      <canvas
+        id="arena"
+        width="960"
+        height="540"
+        role="img"
+        aria-label="Tug of war arena. The blue team is you and the pink team is the computer."
+      ></canvas>
+    </div>
+
+    <div class="status" id="status" aria-live="polite">
+      Ready for a tug-of-war?
+      <small>Choose a difficulty, then start the round.</small>
+    </div>
+
+    <div id="startSlot">
+      <button class="start" id="start">▶ START ROUND</button>
+    </div>
+
+    <div class="controls">
+      <button id="pull" disabled>👆 PULL!</button>
+      <button class="secondary" id="pause" disabled>Ⅱ Pause</button>
+      <button class="secondary" id="restart">↻ Reset</button>
+    </div>
+
+    <div class="settings">
+      <label for="difficulty">Computer difficulty</label>
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="normal">Normal</option>
+        <option value="hard">Hard</option>
+      </select>
+      <button class="secondary" id="sound" type="button" aria-pressed="false">🔇 Sound off</button>
+    </div>
+
+    <div class="foot">
+      Tap PULL or press Space. Each round gets tougher when you win. You can pause at any time.
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('arena');
+      const ctx = canvas.getContext('2d');
+      const $ = (id) => document.getElementById(id);
+
+      const ui = {
+        round: $('round'),
+        wins: $('wins'),
+        losses: $('losses'),
+        streak: $('streak'),
+        level: $('level'),
+        status: $('status'),
+        pull: $('pull'),
+        start: $('start'),
+        pause: $('pause'),
+        restart: $('restart'),
+        difficulty: $('difficulty'),
+        sound: $('sound'),
+      };
+
+      const TARGET = 0.82;
+      const DIFFICULTY = {
+        easy: { label: 'EASY', base: 0.085, growth: 0.009 },
+        normal: { label: 'NORMAL', base: 0.105, growth: 0.012 },
+        hard: { label: 'HARD', base: 0.13, growth: 0.015 },
+      };
+
+      let position = 0;
+      let round = 1;
+      let wins = 0;
+      let losses = 0;
+      let streak = 0;
+      let running = false;
+      let paused = false;
+      let finished = false;
+      let countdown = 0;
+      let lastTime = 0;
+      let computerAccumulator = 0;
+      let shake = 0;
+      let pulses = [];
+      let soundOn = false;
+      let audioContext = null;
+      let animationId = 0;
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function computerRate() {
+        const d = DIFFICULTY[ui.difficulty.value];
+        return d.base + d.growth * (round - 1);
+      }
+
+      function updateHud() {
+        ui.round.textContent = round;
+        ui.wins.textContent = wins;
+        ui.losses.textContent = losses;
+        ui.streak.textContent = streak;
+        ui.level.textContent = DIFFICULTY[ui.difficulty.value].label;
+      }
+
+      function message(main, sub = '') {
+        ui.status.replaceChildren(document.createTextNode(main));
+        if (sub) {
+          const small = document.createElement('small');
+          small.textContent = sub;
+          ui.status.appendChild(small);
+        }
+      }
+
+      function beep(freq = 440, duration = 0.07) {
+        if (!soundOn) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          audioContext ||= new AudioCtx();
+          if (audioContext.state === 'suspended') audioContext.resume();
+
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          osc.frequency.value = freq;
+          osc.type = 'sine';
+
+          gain.gain.setValueAtTime(0.06, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(audioContext.destination);
+          osc.start();
+          osc.stop(audioContext.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function start() {
+        if (
+          running ||
+          (finished && !ui.start.textContent.includes('NEXT') && !ui.start.textContent.includes('TRY'))
+        ) {
+          return;
+        }
+
+        position = 0;
+        running = true;
+        paused = false;
+        finished = false;
+        countdown = 3;
+        lastTime = 0;
+        computerAccumulator = 0;
+        pulses = [];
+
+        ui.pull.disabled = true;
+        ui.pause.disabled = false;
+        ui.pause.textContent = 'Ⅱ Pause';
+        ui.start.hidden = true;
+
+        message('Get ready…', 'Round starts in 3');
+        cancelAnimationFrame(animationId);
+        draw();
+        animationId = requestAnimationFrame(loop);
+      }
+
+      function reset() {
+        cancelAnimationFrame(animationId);
+        position = 0;
+        round = 1;
+        wins = 0;
+        losses = 0;
+        streak = 0;
+        running = false;
+        paused = false;
+        finished = false;
+        countdown = 0;
+        computerAccumulator = 0;
+        pulses = [];
+        shake = 0;
+
+        ui.pull.disabled = true;
+        ui.pause.disabled = true;
+        ui.pause.textContent = 'Ⅱ Pause';
+        ui.start.hidden = false;
+        ui.start.textContent = '▶ START ROUND';
+        ui.difficulty.disabled = false;
+
+        message('Ready for a tug-of-war?', 'Choose a difficulty, then start the round.');
+        updateHud();
+        draw();
+      }
+
+      function tap() {
+        if (!running || paused || countdown > 0 || finished) return;
+        position = clamp(position + 0.055, -1, 1);
+        shake = 5;
+        pulses.push({ x: 480 - position * 245, life: 1, team: 'player' });
+        beep(560, 0.045);
+
+        if (position >= TARGET) end(true);
+        draw();
+      }
+
+      function end(playerWon) {
+        if (finished) return;
+        finished = true;
+        running = false;
+        paused = false;
+        ui.pull.disabled = true;
+        ui.pause.disabled = true;
+
+        if (playerWon) {
+          wins++;
+          streak++;
+          message('🏆 YOU WIN THIS ROUND!', `Great pulling! Round ${round + 1} will be tougher.`);
+          round++;
+          ui.start.textContent = '▶ NEXT ROUND';
+          beep(820, 0.2);
+        } else {
+          losses++;
+          streak = 0;
+          message('🤖 COMPUTER WINS THIS ROUND!', 'Take a breath and try again.');
+          ui.start.textContent = '▶ TRY AGAIN';
+          beep(180, 0.25);
+        }
+
+        ui.start.hidden = false;
+        ui.difficulty.disabled = false;
+        updateHud();
+        draw();
+      }
+
+      function togglePause() {
+        if (!running) return;
+        paused = !paused;
+        ui.pull.disabled = paused;
+        ui.pause.textContent = paused ? '▶ Resume' : 'Ⅱ Pause';
+
+        if (paused) {
+          message('⏸ PAUSED', 'Press Resume when you are ready.');
+          cancelAnimationFrame(animationId);
+          draw();
+        } else {
+          lastTime = 0;
+          message('GO!', 'Keep tapping to pull the rope!');
+          animationId = requestAnimationFrame(loop);
+        }
+      }
+
+      function rounded(x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
+
+      function drawPerson(x, y, side, accent, lean) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(side * lean);
+
+        // Soft shadow
+        ctx.fillStyle = '#060b18aa';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 62, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs and shoes
+        rounded(-29, -63, 23, 61, 10, '#263553');
+        rounded(7, -63, 23, 61, 10, '#263553');
+        rounded(-38, -10, 39, 15, 7, '#111a2e');
+        rounded(4, -10, 39, 15, 7, '#111a2e');
+
+        // Torso
+        const torso = ctx.createLinearGradient(-38, -150, 40, -80);
+        torso.addColorStop(0, accent);
+        torso.addColorStop(1, '#26395e');
+        rounded(-42, -151, 84, 91, 20, torso, '#dceaff55');
+
+        // Arm reaching rope
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 20;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(side * 25, -132);
+        ctx.lineTo(side * 65, -104);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f1c7a5';
+        ctx.lineWidth = 13;
+        ctx.beginPath();
+        ctx.moveTo(side * 65, -104);
+        ctx.lineTo(side * 78, -104);
+        ctx.stroke();
+
+        // Head
+        const head = ctx.createRadialGradient(-12, -184, 3, 0, -174, 38);
+        head.addColorStop(0, '#ffe0c4');
+        head.addColorStop(1, '#bd806c');
+        ctx.fillStyle = head;
+        ctx.beginPath();
+        ctx.arc(0, -176, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair
+        ctx.fillStyle = '#26314c';
+        ctx.beginPath();
+        ctx.arc(-4, -190, 32, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Eye
+        ctx.fillStyle = '#17223b';
+        ctx.beginPath();
+        ctx.arc(side * 12, -179, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function draw() {
+        const w = 960;
+        const h = 540;
+        ctx.clearRect(0, 0, w, h);
+
+        // Background
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#1d3157');
+        bg.addColorStop(0.58, '#24385b');
+        bg.addColorStop(1, '#111b34');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Distant lights
+        for (let i = 0; i < 18; i++) {
+          ctx.fillStyle = i % 2 ? '#8cecff22' : '#ffcb7a22';
+          ctx.beginPath();
+          ctx.arc((i * 173) % 960, 55 + (i % 3) * 25, 3 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Floor
+        const floor = ctx.createLinearGradient(0, 320, 0, 540);
+        floor.addColorStop(0, '#354b70');
+        floor.addColorStop(1, '#172541');
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, 320, 960, 220);
+
+        for (let i = 0; i < 9; i++) {
+          ctx.strokeStyle = '#9eb8df16';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(i * 120, 320);
+          ctx.lineTo(480 + (i - 4) * 210, 540);
+          ctx.stroke();
+        }
+
+        // Rope track
+        rounded(95, 345, 770, 26, 13, '#0c152a88');
+        ctx.fillStyle = '#c9a879';
+        ctx.fillRect(145, 354, 670, 8);
+
+        // Finish zones and center line
+        ctx.fillStyle = '#ff718b';
+        ctx.fillRect(95, 330, 12, 55);
+        ctx.fillStyle = '#55e6ff';
+        ctx.fillRect(853, 330, 12, 55);
+        ctx.fillStyle = '#ffffff22';
+        ctx.fillRect(480, 326, 2, 65);
+
+        // Teams and rope
+        const markerX = 480 - position * 245;
+        ctx.save();
+        ctx.translate(shake ? Math.sin(performance.now() / 25) * shake : 0, 0);
+
+        drawPerson(230, 420, 1, '#55dfff', clamp(-position * 0.15, -0.18, 0.18));
+        drawPerson(730, 420, -1, '#ff708e', clamp(position * 0.15, -0.18, 0.18));
+
+        ctx.strokeStyle = '#e7c995';
+        ctx.lineWidth = 13;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(294, 316);
+        ctx.quadraticCurveTo(480, 307 + position * 20, 666, 316);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fff0ce';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(294, 312);
+        ctx.quadraticCurveTo(480, 303 + position * 20, 666, 312);
+        ctx.stroke();
+
+        // Rope center flag
+        ctx.fillStyle = '#ffd66e';
+        ctx.beginPath();
+        ctx.moveTo(markerX, 285);
+        ctx.lineTo(markerX + 25, 296);
+        ctx.lineTo(markerX, 307);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(markerX - 3, 280, 6, 42);
+        ctx.restore();
+
+        // Team labels
+        ctx.font = '900 24px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#7deaff';
+        ctx.fillText('YOU', 230, 475);
+        ctx.fillStyle = '#ff91a8';
+        ctx.fillText('COMPUTER', 730, 475);
+
+        // Tug meter
+        rounded(145, 95, 670, 24, 12, '#0b142caa', '#9bb4e455');
+        ctx.fillStyle = '#55e6ff';
+        ctx.fillRect(157, 103, Math.max(0, markerX - 157), 8);
+        ctx.fillStyle = '#ff668c';
+        ctx.fillRect(markerX, 103, Math.max(0, 803 - markerX), 8);
+
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(480, 87);
+        ctx.lineTo(480, 127);
+        ctx.stroke();
+
+        ctx.font = '700 15px system-ui';
+        ctx.fillStyle = '#c5d6f7';
+        ctx.fillText('YOUR SIDE', 260, 78);
+        ctx.fillText('COMPUTER SIDE', 700, 78);
+
+        // Tap pulses
+        pulses = pulses.filter((p) => p.life > 0);
+        pulses.forEach((p) => {
+          const rgb = p.team === 'player' ? '104,235,255' : '255,130,160';
+          ctx.strokeStyle = `rgba(${rgb},${p.life})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(p.x, 294, 22 + (1 - p.life) * 38, 0, Math.PI * 2);
+          ctx.stroke();
+          p.life -= 0.055;
+        });
+
+        // Overlay states
+        if (!running || paused) {
+          ctx.fillStyle = '#07112688';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 38px system-ui';
+          ctx.fillText(paused ? 'PAUSED' : finished ? 'ROUND OVER' : 'READY?', 480, 245);
+          ctx.font = '600 19px system-ui';
+          ctx.fillStyle = '#c9d8f5';
+          ctx.fillText(
+            paused
+              ? 'Press Resume to continue'
+              : finished
+                ? 'Start the next round'
+                : 'Tap START ROUND to begin',
+            480,
+            282
+          );
+        } else if (countdown > 0) {
+          ctx.fillStyle = '#07112688';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 76px system-ui';
+          ctx.fillText(String(Math.ceil(countdown)), 480, 275);
+        }
+
+        if (shake > 0) shake *= 0.8;
+        if (shake < 0.2) shake = 0;
+      }
+
+      function loop(now) {
+        if (!running || paused) return;
+        if (!lastTime) lastTime = now;
+
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (countdown > 0) {
+          countdown -= dt;
+          if (countdown <= 0) {
+            countdown = 0;
+            ui.pull.disabled = false;
+            ui.difficulty.disabled = true;
+            message('GO!', 'Tap PULL or press Space as fast as you can.');
+            beep(700, 0.1);
+          }
+        } else {
+          computerAccumulator += dt;
+          const rate = computerRate();
+          if (computerAccumulator >= 0.1) {
+            const elapsed = computerAccumulator;
+            computerAccumulator = 0;
+
+            // Smooth time-based opponent pull; difficulty rises after each player win.
+            position = clamp(position - rate * elapsed, -1, 1);
+            if (Math.random() < Math.min(0.8, rate * 2.2)) {
+              pulses.push({ x: 480 - position * 245, life: 0.65, team: 'computer' });
+            }
+            if (position <= -TARGET) {
+              end(false);
+              return;
+            }
+          }
+        }
+
+        draw();
+        animationId = requestAnimationFrame(loop);
+      }
+
+      ui.pull.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        tap();
+      });
+
+      ui.start.addEventListener('click', start);
+      ui.pause.addEventListener('click', togglePause);
+      ui.restart.addEventListener('click', reset);
+
+      ui.difficulty.addEventListener('change', () => {
+        updateHud();
+        draw();
+      });
+
+      ui.sound.addEventListener('click', () => {
+        soundOn = !soundOn;
+        ui.sound.textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off';
+        ui.sound.setAttribute('aria-pressed', String(soundOn));
+        beep(600, 0.06);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (e.repeat) return;
+          e.preventDefault();
+          if (!running && !finished) {
+            start();
+          } else if (running && !paused) {
+            tap();
+          }
+        }
+        if (e.code === 'Escape' && running) {
+          togglePause();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && running && !paused) {
+          togglePause();
+        }
+      });
+
+      updateHud();
+      draw();
+    })();
+  </script>
+</body>
+</html>
